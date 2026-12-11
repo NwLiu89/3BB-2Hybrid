@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="3BB+2H">
 <meta name="theme-color" content="#181818">
 <title>3 Bodybuilding + 2 Hybrid</title>
+<meta name="claude:search" content="A workout tracker for a five-day week: three lifting days and two optional hybrid days. Log weight and reps for each set, start rest timers, and review past sessions. Dark screen with red accents. Also called a gym log or training log.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
   /* Chief Design System tokens (dark canvas) */
@@ -188,55 +189,60 @@
 (function () {
   'use strict';
   const KEY = 'bb2h_v1';
-  const PROG = 4; // bump when a day's exercise list changes, so half-filled drafts from the old list are dropped
+  const PROG = 5; // bump when a day's exercise list changes, so half-filled drafts from the old list are dropped
 
   const DAYS = [
     { id: 'lower', dow: 'Mon', label: 'Lower', title: 'Lower', type: 'bb', exercises: [
       { name: 'Back squat', sets: 3, target: '6–8', f: ['kg', 'reps'], rest: 180 },
       { name: 'RDL', sets: 3, target: '8–10', f: ['kg', 'reps'], rest: 120 },
       { name: 'Bulgarian split squat', sets: 2, target: '8–10/leg', f: ['kg', 'reps'], rest: 0, g: 'A' },
-      { name: 'Lying DB leg curl', sets: 2, target: '10–15', f: ['kg', 'reps'], rest: 90, g: 'A' },
+      { name: 'Cable leg curl', sets: 2, target: '10–15', f: ['kg', 'reps'], rest: 90, g: 'A' },
       { name: 'Standing calf raise', sets: 3, target: '12–15', f: ['kg', 'reps'], rest: 0, g: 'B' },
-      { name: 'Hanging knee raise', sets: 3, target: '12', f: ['reps'], rest: 60, g: 'B' }
+      { name: 'Hanging knee raise', sets: 3, target: '12', f: ['reps'], rest: 60, g: 'B' },
+      { name: 'Copenhagen hold', sets: 2, target: '20–30 s/side', f: ['sec'], rest: 0, g: 'C' },
+      { name: 'Lateral raise', sets: 3, target: '12–15', f: ['kg', 'reps'], rest: 60, g: 'C' }
     ]},
     { id: 'hyba', dow: 'Tue', label: 'Hybrid A', title: 'Hybrid A', type: 'hy', optional: true, exercises: [
+      { name: 'Pogo hops', sets: 2, target: '15', f: ['reps'], rest: 60 },
       { name: 'Countermovement jump', sets: 3, target: '4', f: ['reps', 'cm'], rest: 90 },
       { name: 'Heavy KB swing', sets: 3, target: '5', f: ['kg', 'reps'], rest: 90 },
       { name: 'Plyo push-up', sets: 3, target: '4', f: ['reps'], rest: 90 },
-      { name: '20m acceleration', sets: 4, target: '1', f: ['reps', 'sec'], rest: 120 }
+      { name: 'Wall drive', sets: 4, target: '6 s', f: ['sec'], rest: 90 }
     ]},
     { id: 'upper', dow: 'Wed', label: 'Upper', title: 'Upper', type: 'bb', exercises: [
-      { name: 'Bench press', sets: 3, target: '6–8', f: ['kg', 'reps'], rest: 0, g: 'A' },
-      { name: 'Pull-ups', sets: 3, target: '6–10', f: ['kg', 'reps'], rest: 120, g: 'A' },
-      { name: 'Decline DB press', sets: 3, target: '8–12', f: ['kg', 'reps'], rest: 0, g: 'B' },
-      { name: 'Bent-over DB row', sets: 3, target: '8–12', f: ['kg', 'reps'], rest: 90, g: 'B' },
-      { name: 'DB fly', opts: ['DB fly', 'Cable fly'], sets: 3, target: '12–15', f: ['kg', 'reps'], rest: 0, g: 'C' },
-      { name: 'Lateral raise', sets: 3, target: '12–15', f: ['kg', 'reps'], rest: 60, g: 'C' },
-      { name: 'DB curl', sets: 2, target: '10–12', f: ['kg', 'reps'], rest: 0, g: 'D' },
-      { name: 'Overhead DB tricep extension', sets: 2, target: '10–15', f: ['kg', 'reps'], rest: 60, g: 'D' }
+      { name: 'Incline DB press', sets: 3, target: '6–8', f: ['kg', 'reps'], rest: 0, g: 'A' },
+      { name: 'Wide-grip pull-ups', sets: 3, target: '6–10', f: ['kg', 'reps'], rest: 120, g: 'A' },
+      { name: 'Flat DB press', sets: 3, target: '8–12', f: ['kg', 'reps'], rest: 0, g: 'B' },
+      { name: 'Chest-supported DB row', sets: 3, target: '8–12', f: ['kg', 'reps'], rest: 90, g: 'B' },
+      { name: 'Rack pull', sets: 3, target: '5', f: ['kg', 'reps'], rest: 75, g: 'C' },
+      { name: 'Overhead DB tricep extension', sets: 3, target: '10–15', f: ['kg', 'reps'], rest: 75, g: 'C' },
+      { name: 'DB fly', opts: ['DB fly', 'Cable fly'], sets: 3, target: '12–15', f: ['kg', 'reps'], rest: 0, g: 'D' },
+      { name: 'Lateral raise', sets: 3, target: '12–15', f: ['kg', 'reps'], rest: 0, g: 'D' },
+      { name: 'DB curl', sets: 3, target: '10–12', f: ['kg', 'reps'], rest: 60, g: 'D' }
     ]},
     { id: 'hybb', dow: 'Thu', label: 'Hybrid B', title: 'Hybrid B', type: 'hy', optional: true, exercises: [
+      { name: 'Single-leg toe balance', sets: 2, target: '20–30 s/side', f: ['sec'], rest: 60 },
       { name: 'Lateral bound', sets: 3, target: '4/side', f: ['reps', 'cm'], rest: 90 },
       { name: 'Skater hops', sets: 2, target: '5/side', f: ['reps'], rest: 60 },
       { name: 'DB jump squat', sets: 3, target: '3', f: ['kg', 'reps'], rest: 120 },
-      { name: '5-10-5 shuttle', sets: 4, target: '1', f: ['reps', 'sec'], rest: 120 }
+      { name: '2 m shuffle and touch', sets: 4, target: '6 touches', f: ['reps', 'sec'], rest: 90 }
     ]},
     { id: 'full', dow: 'Fri', label: 'Full', title: 'Full body', type: 'bb', exercises: [
-      { name: 'Broad jump', sets: 3, target: '3', f: ['reps', 'cm'], rest: 90 },
+      { name: 'Vertical jump', sets: 3, target: '3', f: ['reps', 'cm'], rest: 90 },
       { name: 'Deadlift', sets: 3, target: '5–6', f: ['kg', 'reps'], rest: 180 },
-      { name: 'Weighted dips', opts: ['Weighted dips', 'Flat DB press'], sets: 3, target: '8–12', f: ['kg', 'reps'], rest: 0, g: 'A' },
+      { name: 'Weighted dips', sets: 3, target: '8–12', f: ['kg', 'reps'], rest: 0, g: 'A' },
       { name: 'Single-arm DB row', sets: 3, target: '8–12/side', f: ['kg', 'reps'], rest: 90, g: 'A' },
-      { name: 'DB walking lunge', sets: 2, target: '10/leg', f: ['kg', 'reps'], rest: 0, g: 'B' },
-      { name: 'Seated DB shoulder press', sets: 2, target: '8–12', f: ['kg', 'reps'], rest: 90, g: 'B' },
-      { name: 'Rear-delt fly', sets: 3, target: '15', f: ['kg', 'reps'], rest: 0, g: 'C' },
+      { name: 'Heel-elevated goblet squat', sets: 2, target: '10–15', f: ['kg', 'reps'], rest: 0, g: 'B' },
+      { name: 'Standing DB push press', sets: 2, target: '6–8', f: ['kg', 'reps'], rest: 90, g: 'B' },
+      { name: 'Elbows-out DB row', sets: 3, target: '12–15', f: ['kg', 'reps'], rest: 0, g: 'C' },
       { name: 'DB shrug', sets: 3, target: '10–15', f: ['kg', 'reps'], rest: 60, g: 'C' },
-      { name: 'Farmer’s carry', sets: 3, target: '30 m', f: ['kg', 'm'], rest: 90 }
+      { name: 'Farmer’s carry (timed)', sets: 2, target: '40 s', f: ['kg', 'sec'], rest: 90 }
     ]}
   ];
   const LEGACY = { hybrid: 'Hybrid' };
   const FIELD = { kg: { mode: 'decimal' }, reps: { mode: 'numeric' }, cm: { mode: 'numeric' }, sec: { mode: 'decimal' }, m: { mode: 'numeric' } };
   // Recommended rest in seconds lives on each exercise: heavy compounds 2:30–3:00, secondary compounds 1:30–2:00, isolation 1:00, explosive work 1:30–2:00.
-  // In a superset (same g) the first exercise has rest 0: go straight to its partner, then rest after the pair.
+  // In a group (same g) an exercise with rest 0 goes straight to the next one; the rest comes after the last. Rack pull and its partner each carry their own rest.
   function restFor(ex) { return ex.rest === undefined ? 90 : ex.rest; }
   function fmtClock(sec) { sec = Math.max(0, Math.floor(sec)); const m = Math.floor(sec / 60), s = sec % 60; return m + ':' + (s < 10 ? '0' : '') + s; }
   function fmtDur(sec) { if (!sec) return ''; const m = Math.round(sec / 60); if (m < 1) return 'under 1 min'; return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; }
@@ -251,7 +257,12 @@
       const r = localStorage.getItem(KEY);
       if (r) {
         const o = JSON.parse(r); const st = Object.assign(fresh(), o);
-        if (o.prog !== PROG) { ((o.prog || 0) < 3 ? ['lower', 'upper', 'full'] : ['upper', 'full']).forEach(id => { delete st.drafts[id]; }); st.prog = PROG; }
+        if (o.prog !== PROG) {
+          ['lower', 'hyba', 'upper', 'hybb', 'full'].forEach(id => { delete st.drafts[id]; });
+          st.week = 1;
+          if (st.picks) { if (st.picks['upper:4']) st.picks['upper:6'] = st.picks['upper:4']; delete st.picks['upper:4']; delete st.picks['full:2']; }
+          st.prog = PROG;
+        }
         return st;
       }
     } catch (e) {}
